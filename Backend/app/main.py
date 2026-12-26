@@ -45,7 +45,12 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origin_list or ["*"],
+    allow_origins=[
+        *(settings.cors_origin_list or []),
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://twiggy-genie-blue-beta.vercel.app",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
