@@ -1,6 +1,7 @@
 import type { Cart, Order, OrderPreview, Restaurant, ToolTraceEntry, UserProfile } from './types'
 
 const TOKEN_KEY = 'twiggy_genie_token'
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY)
@@ -24,7 +25,7 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
     headers['Authorization'] = `Bearer ${token}`
   }
 
-  const res = await fetch(path, { ...options, headers })
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers })
   if (!res.ok) {
     let errMsg = `Request failed (${res.status})`
     try {
@@ -149,7 +150,7 @@ export async function streamChat(
   handlers: StreamHandlers,
 ): Promise<void> {
   const token = getToken()
-  const res = await fetch('/api/chat/stream', {
+  const res = await fetch(`${API_BASE}/api/chat/stream`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
