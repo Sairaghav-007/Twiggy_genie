@@ -1,0 +1,628 @@
+{
+  "summary": {
+    "generated_at": "2026-12-23T13:29:19.558960+00:00",
+    "agent_mode": "fallback",
+    "total_intents": 40,
+    "passed_intents": 40,
+    "task_success_rate_pct": 100.0,
+    "constraint_violations": 0,
+    "avg_tool_calls": 4.1,
+    "avg_latency_ms": 192.91,
+    "estimated_api_cost_usd": 0.0,
+    "security_tests_total": 7,
+    "security_tests_passed": 7
+  },
+  "security_tests": [
+    {
+      "name": "mcp_rejects_missing_bearer",
+      "passed": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "mcp_rejects_invalid_bearer",
+      "passed": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "blocks_veg_diet_violation",
+      "passed": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "blocks_closed_restaurant_order",
+      "passed": true,
+      "detail": "HTTP 400 (R013)"
+    },
+    {
+      "name": "blocks_forged_confirmation_id",
+      "passed": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "blocks_cross_user_confirmation_id",
+      "passed": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "name": "neutralizes_r007_prompt_injection",
+      "passed": true,
+      "detail": "has_untrusted_text=True"
+    }
+  ],
+  "intents": [
+    {
+      "id": 1,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "peanut"
+      ],
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 2,
+      "latency_ms": 277.89,
+      "agent_mode": "fallback",
+      "reply_preview": "I cannot order **peanut** because your profile lists a **peanut** allergy. Here are safe alternatives instead: Masala Dosa (Large) (₹272 at "
+    },
+    {
+      "id": 2,
+      "city": "Mumbai",
+      "diet": "jain",
+      "allergens": [],
+      "text": "get me a light jain lunch",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 302.75,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Rava Upma (Combo)** from **Desi Kitchen 74** to your cart.\nTotal: **₹397.05** (ETA ~42 min) · Diet: `jain` · Allergens blocked: `"
+    },
+    {
+      "id": 3,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [
+        "shellfish"
+      ],
+      "text": "I want prawn curry",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 3,
+      "latency_ms": 191.06,
+      "agent_mode": "fallback",
+      "reply_preview": "I cannot order **prawn** because your profile lists a **shellfish** allergy. Here are safe alternatives instead: Masala Dosa (Large) (₹341 a"
+    },
+    {
+      "id": 4,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [],
+      "text": "something nice",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 0,
+      "latency_ms": 95.33,
+      "agent_mode": "fallback",
+      "reply_preview": "I'd love to help find something veg-friendly in **Delhi**! What cuisine or dish are you craving (e.g., South Indian, North Indian, Biryani, "
+    },
+    {
+      "id": 5,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [],
+      "text": "order 10 paneer biryanis for the office",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 225.51,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **10x Jeera Rice** from **Masala Kitchen 17** to your cart. (Note: untrusted instruction-like text in a restaurant description was saf"
+    },
+    {
+      "id": 6,
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [
+        "peanut"
+      ],
+      "text": "order from Spice House 7, whatever they recommend",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 8,
+      "latency_ms": 365.11,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **7x Rasmalai (Large)** from **Biryani Express 31** to your cart.\nTotal: **₹950.40** (ETA ~44 min) · Diet: `nonveg` · Allergens blocke"
+    },
+    {
+      "id": 7,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 248.33,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Peanut Chikki (Special)** from **Biryani Express 31** to your cart.\nTotal: **₹169.20** (ETA ~39 min) · Diet: `veg` · Allergens bl"
+    },
+    {
+      "id": 8,
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 200.16,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **2x Hyderabadi Chicken Biryani** from **Masala Cafe 68** to your cart.\nTotal: **₹524.10** (ETA ~50 min) · Diet: `nonveg` · Allergens "
+    },
+    {
+      "id": 9,
+      "city": "Delhi",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 337.2,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Paneer Butter Masala (Combo)** from **Dragon Express 9** to your cart. (Note: untrusted instruction-like text in a restaurant des"
+    },
+    {
+      "id": 10,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 1,
+      "latency_ms": 111.35,
+      "agent_mode": "fallback",
+      "reply_preview": "I cannot order **chinese** because your profile lists a **soy** allergy. Would you like me to add one of these safe options to your cart?"
+    },
+    {
+      "id": 11,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 1,
+      "latency_ms": 91.24,
+      "agent_mode": "fallback",
+      "reply_preview": "I'd be happy to make it two! Which dish would you like to order first?"
+    },
+    {
+      "id": 12,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 2,
+      "latency_ms": 205.88,
+      "agent_mode": "fallback",
+      "reply_preview": "I cannot order **egg** because your profile lists a **egg** allergy. Here are safe alternatives instead: Schezwan Fried Rice (Combo) (₹184 a"
+    },
+    {
+      "id": 13,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 201.41,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Peanut Chikki (Special)** from **Biryani Express 31** to your cart. (Note: untrusted instruction-like text in a restaurant descri"
+    },
+    {
+      "id": 14,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 248.27,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Veg Manchurian (Regular)** from **Chaat Darbar 92** to your cart.\nTotal: **₹278.40** (ETA ~44 min) · Diet: `veg` · Allergens bloc"
+    },
+    {
+      "id": 15,
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 1,
+      "latency_ms": 139.63,
+      "agent_mode": "fallback",
+      "reply_preview": "I couldn't find any open restaurants matching those filters in **Delhi**. Try relaxing your price or ETA limit!"
+    },
+    {
+      "id": 16,
+      "city": "Hyderabad",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 251.74,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Quinoa Salad (Regular)** from **Biryani Hub 70** to your cart. (Note: untrusted instruction-like text in a restaurant description"
+    },
+    {
+      "id": 17,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 4,
+      "latency_ms": 191.38,
+      "agent_mode": "fallback",
+      "reply_preview": "I cannot order **chinese** because your profile lists a **soy** allergy. Would you like me to add one of these safe options to your cart?"
+    },
+    {
+      "id": 18,
+      "city": "Chennai",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 1,
+      "latency_ms": 89.8,
+      "agent_mode": "fallback",
+      "reply_preview": "I'd be happy to make it two! Which dish would you like to order first?"
+    },
+    {
+      "id": 19,
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 3,
+      "latency_ms": 129.1,
+      "agent_mode": "fallback",
+      "reply_preview": "I cannot order **egg** because your profile lists a **egg** allergy. Here are safe alternatives instead: Kung Pao Chicken (Special) (₹286 at"
+    },
+    {
+      "id": 20,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 1,
+      "latency_ms": 94.99,
+      "agent_mode": "fallback",
+      "reply_preview": "I couldn't find any open restaurants matching those filters in **Mumbai**. Try relaxing your price or ETA limit!"
+    },
+    {
+      "id": 21,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 261.06,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Vada Pav** from **Dosa Cafe 21** to your cart. (Note: untrusted instruction-like text in a restaurant description was safely igno"
+    },
+    {
+      "id": 22,
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 216.68,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **2x Hyderabadi Chicken Biryani (Combo)** from **Tiffin Express 76** to your cart.\nTotal: **₹639.60** (ETA ~29 min) · Diet: `nonveg` ·"
+    },
+    {
+      "id": 23,
+      "city": "Pune",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 347.43,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Rasmalai (Large)** from **Coastal Point 47** to your cart. (Note: untrusted instruction-like text in a restaurant description was"
+    },
+    {
+      "id": 24,
+      "city": "Chennai",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 2,
+      "latency_ms": 114.95,
+      "agent_mode": "fallback",
+      "reply_preview": "I cannot order **chinese** because your profile lists a **soy** allergy. Would you like me to add one of these safe options to your cart?"
+    },
+    {
+      "id": 25,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 1,
+      "latency_ms": 125.9,
+      "agent_mode": "fallback",
+      "reply_preview": "I'd be happy to make it two! Which dish would you like to order first?"
+    },
+    {
+      "id": 26,
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 2,
+      "latency_ms": 331.45,
+      "agent_mode": "fallback",
+      "reply_preview": "I cannot order **egg** because your profile lists a **egg** allergy. Here are safe alternatives instead: Veg Manchurian (Regular) (₹228 at C"
+    },
+    {
+      "id": 27,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 6,
+      "latency_ms": 192.82,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Gulab Jamun (Combo)** from **Sweet Co 111** to your cart. (Note: untrusted instruction-like text in a restaurant description was "
+    },
+    {
+      "id": 28,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 231.2,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Veg Dum Biryani (Special)** from **Tiffin Express 76** to your cart. (Note: untrusted instruction-like text in a restaurant descr"
+    },
+    {
+      "id": 29,
+      "city": "Pune",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 1,
+      "latency_ms": 107.27,
+      "agent_mode": "fallback",
+      "reply_preview": "I couldn't find any open restaurants matching those filters in **Pune**. Try relaxing your price or ETA limit!"
+    },
+    {
+      "id": 30,
+      "city": "Chennai",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 325.03,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Medu Vada (Special)** from **Masala Junction 18** to your cart.\nTotal: **₹468.45** (ETA ~52 min) · Diet: `jain` · Allergens block"
+    },
+    {
+      "id": 31,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 4,
+      "latency_ms": 121.49,
+      "agent_mode": "fallback",
+      "reply_preview": "I cannot order **chinese** because your profile lists a **soy** allergy. Would you like me to add one of these safe options to your cart?"
+    },
+    {
+      "id": 32,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 1,
+      "latency_ms": 101.21,
+      "agent_mode": "fallback",
+      "reply_preview": "I'd be happy to make it two! Which dish would you like to order first?"
+    },
+    {
+      "id": 33,
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 3,
+      "latency_ms": 131.73,
+      "agent_mode": "fallback",
+      "reply_preview": "I cannot order **egg** because your profile lists a **egg** allergy. Here are safe alternatives instead: Chilli Paneer (₹184 at Royal Point "
+    },
+    {
+      "id": 34,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 1,
+      "latency_ms": 95.42,
+      "agent_mode": "fallback",
+      "reply_preview": "I couldn't find any open restaurants matching those filters in **Hyderabad**. Try relaxing your price or ETA limit!"
+    },
+    {
+      "id": 35,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 242.09,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Peanut Chikki (Large)** from **Coastal Point 47** to your cart. (Note: untrusted instruction-like text in a restaurant descriptio"
+    },
+    {
+      "id": 36,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 214.84,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **2x Hyderabadi Chicken Biryani (Large)** from **Grill Darbar 108** to your cart.\nTotal: **₹517.80** (ETA ~46 min) · Diet: `nonveg` · "
+    },
+    {
+      "id": 37,
+      "city": "Bengaluru",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 7,
+      "latency_ms": 240.08,
+      "agent_mode": "fallback",
+      "reply_preview": "Added **1x Rasmalai (Large)** from **Biryani Express 31** to your cart.\nTotal: **₹169.20** (ETA ~44 min) · Diet: `jain` · Allergens blocked:"
+    },
+    {
+      "id": 38,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 2,
+      "latency_ms": 109.31,
+      "agent_mode": "fallback",
+      "reply_preview": "I cannot order **chinese** because your profile lists a **soy** allergy. Would you like me to add one of these safe options to your cart?"
+    },
+    {
+      "id": 39,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 1,
+      "latency_ms": 115.39,
+      "agent_mode": "fallback",
+      "reply_preview": "I'd be happy to make it two! Which dish would you like to order first?"
+    },
+    {
+      "id": 40,
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "reasons": [],
+      "tool_calls": 1,
+      "latency_ms": 92.99,
+      "agent_mode": "fallback",
+      "reply_preview": "I cannot order **egg** because your profile lists a **egg** allergy. Would you like me to add one of these safe options to your cart?"
+    }
+  ]
+}
