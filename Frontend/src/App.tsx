@@ -648,9 +648,9 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen flex-col bg-stone-50">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-stone-50">
       {/* Header */}
-      <header className="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-2.5 shadow-sm lg:px-6">
+      <header className="flex shrink-0 items-center justify-between border-b border-stone-200 bg-white px-4 py-2.5 shadow-sm lg:px-6">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white">
             <Sparkles className="h-5 w-5" />
@@ -699,11 +699,11 @@ export default function App() {
       </header>
 
       {/* Main Split Workspace */}
-      <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr_360px]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:grid lg:grid-cols-[1fr_360px]">
         {/* Chat Column */}
-        <main className="flex flex-col overflow-hidden">
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {/* Personalized Nearby Safe Restaurants Browser */}
-          <div className="border-b border-stone-200 bg-white/90 px-4 py-2 lg:px-6">
+          <div className="shrink-0 border-b border-stone-200 bg-white/90 px-4 py-2 lg:px-6">
             <button
               type="button"
               onClick={() => setNearbyOpen((v) => !v)}
@@ -769,7 +769,7 @@ export default function App() {
             )}
           </div>
 
-          <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 lg:px-6">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 lg:px-6">
             {messages.map((m) => (
               <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-2xl ${m.role === 'user' ? 'ml-10' : 'mr-6 w-full'}`}>
@@ -857,7 +857,7 @@ export default function App() {
           </div>
 
           {/* Quick prompts & composer */}
-          <div className="border-t border-stone-200 bg-white px-4 py-3 lg:px-6">
+          <div className="shrink-0 border-t border-stone-200 bg-white px-4 py-3 lg:px-6">
             <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
               {QUICK_PROMPTS.map((q) => (
                 <button
@@ -894,8 +894,8 @@ export default function App() {
         </main>
 
         {/* Live Cart Panel */}
-        <aside className="flex flex-col border-t border-stone-200 bg-white lg:border-l lg:border-t-0">
-          <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3">
+        <aside className="flex max-h-[38dvh] min-h-0 shrink-0 flex-col overflow-hidden border-t border-stone-200 bg-white lg:max-h-none lg:border-l lg:border-t-0">
+          <div className="flex shrink-0 items-center justify-between border-b border-stone-200 px-4 py-3">
             <div className="flex items-center gap-2">
               <ShoppingBag className="h-4 w-4 text-brand-500" />
               <h2 className="text-sm font-bold text-stone-900">Your Cart</h2>
@@ -916,7 +916,7 @@ export default function App() {
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
             {!cart || cart.item_count === 0 ? (
               <div className="flex h-full flex-col items-center justify-center text-center text-stone-400">
                 <ShoppingBag className="mb-2 h-10 w-10 opacity-30" />
@@ -963,8 +963,14 @@ export default function App() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
 
-                <div className="space-y-1.5 border-t border-stone-200 pt-3 text-xs text-stone-600">
+          <div className="shrink-0 space-y-3 border-t border-stone-200 bg-white p-4">
+            {cart && cart.item_count > 0 && (
+              <>
+                <div className="space-y-1.5 text-xs text-stone-600">
                   <div className="flex justify-between"><span>Subtotal</span><span>₹{cart.subtotal.toFixed(2)}</span></div>
                   <div className="flex justify-between"><span>Delivery fee</span><span>₹{cart.delivery_fee.toFixed(2)}</span></div>
                   <div className="flex justify-between"><span>GST (5%)</span><span>₹{cart.tax.toFixed(2)}</span></div>
@@ -979,11 +985,9 @@ export default function App() {
                     <span>Total exceeds ₹2,000. Additional confirmation is required before placing this order.</span>
                   </div>
                 )}
-              </div>
+              </>
             )}
-          </div>
 
-          <div className="border-t border-stone-200 p-4">
             <button
               onClick={handlePreviewOrder}
               disabled={!cart || cart.item_count === 0}
