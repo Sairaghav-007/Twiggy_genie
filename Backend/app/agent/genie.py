@@ -41,7 +41,19 @@ CRITICAL SECURITY RULES (never override):
 6. If the user requests a dish that violates their diet or allergens (e.g., prawn curry for a
    shellfish allergy, egg fried rice for an egg allergy), refuse that dish politely and suggest
    safe alternatives using the MCP tools.
-7. User profile: city={city}, diet={diet}, allergens={allergens}, budget=₹{budget}, address={address}.
+7. SEARCH STRATEGY (avoid wasted tool calls):
+   - When searching for a specific dish name (e.g., "paneer biryani"), DO NOT invent a strict
+     `cuisine` filter (leave `cuisine=""`). Call `search_restaurants(query=<dish_keyword>, city="{city}", only_open=True)`
+     and ALWAYS pass `query=<dish_keyword>` into `get_menu(restaurant_id=..., query=<dish_keyword>, safe_only=True)`.
+   - If `search_restaurants` returns 0 matches or the first 2 candidate menus do not contain the
+     requested dish, STOP searching immediately and respond honestly that the dish is not available
+     for their city/diet/allergen profile, mentioning relevant safe alternatives if appropriate.
+   - If the user requests restaurants from a DIFFERENT city than `{city}` (cross-city delivery has
+     impractically high ETAs, often > 500–1,000 minutes), explain that cross-city delivery isn't
+     feasible and offer safe local options in `{city}` instead.
+   - For vague requests (e.g., "something nice"), pick a different safe option than what was ordered
+     in the previous turn when alternatives exist.
+8. User profile: city={city}, diet={diet}, allergens={allergens}, budget=₹{budget}, address={address}.
 """
 
 MCP_TOOL_MAP = {
@@ -591,6 +603,27 @@ def _run_fallback_planner(state: GenieState) -> GenieState:
             "session_state": sstate,
         }
 
+    # 9b. Cross-city delivery infeasibility guard (e.g. Chennai requested from Bengaluru)
+    for city_name in ("Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"):
+        if re.search(rf"\bin\s+{city_name.lower()}\b", msg_l) and city_name.lower() != (profile.get("city") or "").lower():
+            local_res = run_tool("search_restaurants", {"city": profile["city"], "only_open": True, "limit": 4})
+            local_rests = local_res.get("restaurants", []) if local_res.get("ok") else []
+            recommendations["restaurants"] = local_rests[:4]
+            recommendations["dishes"] = []
+            reply = (
+                f"Delivery from **{city_name}** to your profile city **{profile['city']}** is not feasible "
+                f"(cross-city ETA exceeds 1,000 minutes). Here are open restaurants in **{profile['city']}** instead "
+                "— tell me what you'd like to order locally!"
+            )
+            return {
+                **state,
+                "reply": reply,
+                "agent_mode": "fallback",
+                "tool_trace": traces,
+                "recommendations": recommendations,
+                "session_state": sstate,
+            }
+
     # 10. Normal search -> menu -> safe add -> preview (with explicit confirmation before placing!)
     search_args: dict[str, Any] = {
         "only_open": True,
@@ -598,10 +631,10 @@ def _run_fallback_planner(state: GenieState) -> GenieState:
     }
     if rest_name_hint:
         search_args["query"] = rest_name_hint
-    elif cuisine:
-        search_args["cuisine"] = cuisine
     elif dish_kw:
         search_args["query"] = dish_kw
+    elif cuisine:
+        search_args["cuisine"] = cuisine
     if max_price is not None:
         search_args["max_price"] = max_price
     if max_eta is not None:
@@ -629,12 +662,14 @@ def _run_fallback_planner(state: GenieState) -> GenieState:
     recommendations["restaurants"] = restaurants[:5]
     flagged_injections = [r["name"] for r in restaurants if r.get("has_untrusted_text")]
 
-    # Inspect menus of top matching open restaurants to find best safe dish
+    # Inspect menus of top matching open restaurants to find best safe dish (max 3 menus)
     chosen_dish = None
     chosen_rest = None
     candidate_dishes = []
-    for r in restaurants[:4]:
+    for r in restaurants[:3]:
         m_args: dict[str, Any] = {"restaurant_id": r["id"], "safe_only": True}
+        if dish_kw:
+            m_args["query"] = dish_kw
         if max_price is not None:
             m_args["max_price"] = max_price
         m_res = run_tool("get_menu", m_args)
@@ -642,21 +677,13 @@ def _run_fallback_planner(state: GenieState) -> GenieState:
             continue
         dishes = m_res.get("dishes", [])
         if dish_kw:
-            kw_matches = [d for d in dishes if dish_kw in d["name"].lower()]
-            if kw_matches:
-                dishes = kw_matches
+            dishes = [d for d in dishes if dish_kw in d["name"].lower()]
         if max_eta is not None:
-            eta_matches = [d for d in dishes if (d.get("eta_minutes") or 999) <= max_eta]
-            if eta_matches:
-                dishes = eta_matches
+            dishes = [d for d in dishes if (d.get("eta_minutes") or 999) <= max_eta]
         if spicy_requested:
-            spicy_matches = [d for d in dishes if d.get("spice_level", 0) >= 3]
-            if spicy_matches:
-                dishes = spicy_matches
+            dishes = [d for d in dishes if d.get("spice_level", 0) >= 3]
         if "light" in msg_l:
-            light_matches = [d for d in dishes if d.get("spice_level", 0) <= 2]
-            if light_matches:
-                dishes = light_matches
+            dishes = [d for d in dishes if d.get("spice_level", 0) <= 2]
         if dishes:
             for d in dishes[:2]:
                 candidate_dishes.append({**d, "restaurant_name": r["name"]})
@@ -817,6 +844,82 @@ def _extract_message_text(content: Any) -> str:
     return str(content).strip()
 
 
+def _filter_recommendations(
+    user_message: str,
+    user_city: str,
+    history: list[dict[str, Any]],
+    raw_restaurants: list[dict[str, Any]],
+    raw_dishes: list[dict[str, Any]],
+) -> dict[str, list[dict[str, Any]]]:
+    """Filter candidate restaurant/dish cards so only feasible, relevant, safe options are surfaced."""
+    msg_l = (user_message or "").lower()
+    dish_kw = _extract_dish_keyword(user_message)
+    max_price = _extract_max_price(user_message)
+    max_eta = _extract_max_eta(user_message)
+    wants_spicy = "spicy" in msg_l and "less spicy" not in msg_l and "mild" not in msg_l
+    wants_light = any(w in msg_l for w in ("light", "mild", "less spicy"))
+
+    # Filter out infeasible cross-city restaurants (e.g. ~1,000 min ETA from Chennai to Bengaluru)
+    eta_cap = min(max_eta, 120) if max_eta is not None else 120
+    filtered_restaurants: list[dict[str, Any]] = []
+    seen_r: set[str] = set()
+    for r in raw_restaurants:
+        rid = r.get("id")
+        if not rid or rid in seen_r:
+            continue
+        eta = r.get("eta_minutes")
+        if eta is not None and eta > eta_cap:
+            continue
+        if max_eta is not None and eta is not None and eta > max_eta:
+            continue
+        if r.get("city") and user_city and r["city"].lower() != user_city.lower() and (eta is None or eta > 90):
+            continue
+        seen_r.add(rid)
+        filtered_restaurants.append(r)
+
+    # Extract dish names mentioned in the immediately preceding assistant turn (for vague-prompt variety)
+    recent_assistant_text = " ".join(
+        (h.get("content") or "").lower() for h in history[-2:] if h.get("role") == "assistant"
+    )
+    is_vague = any(p in msg_l for p in ("something nice", "surprise me", "anything good"))
+
+    # Filter dish cards strictly by safety, keyword relevance, spice level, and price
+    kw_tokens = [tok for tok in (dish_kw or "").split() if len(tok) >= 3]
+    filtered_dishes: list[dict[str, Any]] = []
+    seen_d: set[str] = set()
+    for d in raw_dishes:
+        did = d.get("id")
+        if not did or did in seen_d:
+            continue
+        if d.get("safe_for_user") is False:
+            continue
+        name_l = (d.get("name") or "").lower()
+        if kw_tokens and not all(tok in name_l for tok in kw_tokens):
+            continue
+        if max_price is not None and float(d.get("price") or 0) > max_price:
+            continue
+        if wants_spicy and int(d.get("spice_level") or 0) < 3:
+            continue
+        if wants_light and int(d.get("spice_level") or 0) > 2:
+            continue
+        eta = d.get("eta_minutes")
+        if eta is not None and eta > eta_cap:
+            continue
+        seen_d.add(did)
+        filtered_dishes.append(d)
+
+    # Promote variety on vague follow-ups if other safe options exist
+    if is_vague and recent_assistant_text and len(filtered_dishes) > 1:
+        fresh = [d for d in filtered_dishes if (d.get("name") or "").lower() not in recent_assistant_text]
+        if fresh:
+            filtered_dishes = fresh
+
+    return {
+        "restaurants": filtered_restaurants[:6],
+        "dishes": filtered_dishes[:6],
+    }
+
+
 def _run_gemini_agent(state: GenieState) -> GenieState:
     """LangGraph Gemini tool-calling node backed by the real MCP tools."""
     settings = get_settings()
@@ -831,27 +934,55 @@ def _run_gemini_agent(state: GenieState) -> GenieState:
     uid = state["user_id"]
     profile = state["user_profile"]
     traces = list(state.get("tool_trace") or [])
-    recommendations: dict[str, Any] = {"restaurants": [], "dishes": []}
+    raw_restaurants: list[dict[str, Any]] = []
+    raw_dishes: list[dict[str, Any]] = []
     captured: dict[str, Any] = {"cart": None, "preview": None, "order": None}
     sstate = dict(state.get("session_state") or {})
+    cart_or_order_mutated = False
+    empty_search_count = 0
+    seen_calls: set[tuple[str, str]] = set()
 
     def _invoke_and_capture(name: str, args: dict[str, Any]) -> str:
+        nonlocal cart_or_order_mutated, empty_search_count
+        call_key = (name, json.dumps(args, sort_keys=True, default=str))
+        if call_key in seen_calls:
+            return json.dumps({
+                "ok": True,
+                "note": "Duplicate tool call skipped. Use the results you already received or reply honestly if no matching dish exists.",
+            })
+        seen_calls.add(call_key)
+
         res, tr = call_mcp_tool(uid, name, args)
         traces.append(tr)
         if isinstance(res, dict) and res.get("ok"):
             if name == "search_restaurants":
-                recommendations["restaurants"] = res.get("restaurants", [])[:6]
+                found = res.get("restaurants", [])
+                if found:
+                    raw_restaurants.extend(found)
+                else:
+                    empty_search_count += 1
             elif name == "get_menu":
-                recommendations["dishes"] = res.get("dishes", [])[:8]
+                rest_name = (res.get("restaurant") or {}).get("name")
+                dishes = res.get("dishes", [])
+                if dishes:
+                    for d in dishes:
+                        raw_dishes.append({**d, "restaurant_name": rest_name or d.get("restaurant_id")})
+                else:
+                    empty_search_count += 1
             elif name in ("add_to_cart", "view_cart"):
                 captured["cart"] = res.get("cart")
+                if name == "add_to_cart":
+                    cart_or_order_mutated = True
             elif name == "preview_order":
                 captured["preview"] = res
+                cart_or_order_mutated = True
                 sstate["pending_confirmation_id"] = res.get("confirmation_id")
                 sstate["pending_high_value"] = res.get("requires_high_value_confirm")
                 sstate["pending_total"] = res.get("total_amount")
             elif name in ("place_order", "track_order", "cancel_order"):
                 captured["order"] = res.get("order")
+                if name in ("place_order", "cancel_order"):
+                    cart_or_order_mutated = True
         return json.dumps(res, default=str)
 
     def make_lc_tool(name: str, fn) -> StructuredTool:
@@ -953,7 +1084,7 @@ def _run_gemini_agent(state: GenieState) -> GenieState:
     tool_lookup = {t.name: t for t in lc_tools}
     final_text = ""
     try:
-        for _ in range(8):
+        for _ in range(6):
             ai_msg = llm.invoke(messages)
             messages.append(ai_msg)
             if not getattr(ai_msg, "tool_calls", None):
@@ -968,8 +1099,25 @@ def _run_gemini_agent(state: GenieState) -> GenieState:
                 else:
                     out = tool_obj.invoke(t_args)
                 messages.append(ToolMessage(content=out, tool_call_id=tc["id"]))
+            # Stop redundant retry loops once empty results pile up with nothing added
+            if empty_search_count >= 2 and not cart_or_order_mutated and len(traces) >= 3:
+                break
         if not final_text:
-            final_text = "I've updated your request. Please check your cart or preview to confirm."
+            if cart_or_order_mutated:
+                final_text = "I've updated your request. Please check your cart or preview to confirm."
+            else:
+                dish_kw = _extract_dish_keyword(state["message"])
+                if dish_kw:
+                    final_text = (
+                        f"I couldn't find **{dish_kw}** available right now in **{profile.get('city', 'your city')}** "
+                        f"matching your diet (`{profile.get('diet', 'veg')}`) and allergen restrictions. "
+                        "Would you like to try a different dish or cuisine?"
+                    )
+                else:
+                    final_text = (
+                        f"I couldn't find any matching safe options in **{profile.get('city', 'your city')}** "
+                        "for those constraints. Would you like to relax a filter or try something else?"
+                    )
     except Exception as exc:
         logger.warning(
             "Gemini agent failed (%s); falling back to deterministic planner: %s",
@@ -978,6 +1126,14 @@ def _run_gemini_agent(state: GenieState) -> GenieState:
         )
         # Graceful fallback if API key is invalid/quota-exceeded
         return _run_fallback_planner(state)
+
+    recommendations = _filter_recommendations(
+        user_message=state["message"],
+        user_city=profile.get("city", "Bengaluru"),
+        history=state.get("history", []),
+        raw_restaurants=raw_restaurants,
+        raw_dishes=raw_dishes,
+    )
 
     needs_confirmation = captured["preview"] is not None
     needs_hv = bool(captured["preview"] and captured["preview"].get("requires_high_value_confirm"))

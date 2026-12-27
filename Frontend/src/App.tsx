@@ -11,11 +11,13 @@ import {
   Minus,
   Package,
   Plus,
+  Search,
   Send,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
   Star,
+  Store,
   Trash2,
   User,
   Wrench,
@@ -168,9 +170,54 @@ export default function App() {
   const [previewError, setPreviewError] = useState('')
   const [ordersOpen, setOrdersOpen] = useState(false)
   const [orders, setOrders] = useState<Order[]>([])
+  const [nearbyOpen, setNearbyOpen] = useState(true)
+  const [nearbyRestaurants, setNearbyRestaurants] = useState<Restaurant[]>([])
+  const [nearbyLoading, setNearbyLoading] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [menuRestaurant, setMenuRestaurant] = useState<Restaurant | null>(null)
+  const [menuDishes, setMenuDishes] = useState<Dish[]>([])
+  const [menuLoading, setMenuLoading] = useState(false)
+  const [menuError, setMenuError] = useState('')
+  const [menuSafeOnly, setMenuSafeOnly] = useState(true)
+  const [menuDietFilter, setMenuDietFilter] = useState<'all' | 'veg' | 'nonveg'>('all')
+  const [menuHideAllergens, setMenuHideAllergens] = useState(true)
+  const [menuSearch, setMenuSearch] = useState('')
   const [toast, setToast] = useState<{ text: string; type: 'ok' | 'err' } | null>(null)
   const [agentMode, setAgentMode] = useState<string>('')
   const endRef = useRef<HTMLDivElement>(null)
+
+  const loadNearbyRestaurants = async (profile: UserProfile) => {
+    setNearbyLoading(true)
+    try {
+      const list = await api.listRestaurants({ city: profile.city })
+      setNearbyRestaurants(list)
+    } catch {
+      setNearbyRestaurants([])
+    } finally {
+      setNearbyLoading(false)
+    }
+  }
+
+  const openRestaurantMenu = async (rest: Restaurant) => {
+    setMenuRestaurant(rest)
+    setMenuOpen(true)
+    setMenuSafeOnly(true)
+    setMenuDietFilter('all')
+    setMenuHideAllergens(true)
+    setMenuSearch('')
+    setMenuError('')
+    setMenuLoading(true)
+    try {
+      const data = await api.getMenu(rest.id, { safe_only: false })
+      setMenuRestaurant(data.restaurant)
+      setMenuDishes(data.dishes)
+    } catch (err: any) {
+      setMenuError(err.message || 'Failed to load menu')
+      setMenuDishes([])
+    } finally {
+      setMenuLoading(false)
+    }
+  }
 
   const showToast = (text: string, type: 'ok' | 'err' = 'ok') => {
     setToast({ text, type })
@@ -187,6 +234,7 @@ export default function App() {
     api.me()
       .then((u) => {
         setUser(u)
+        loadNearbyRestaurants(u)
         return Promise.all([api.getCart(), api.listOrders()])
       })
       .then(([c, o]) => {
@@ -237,6 +285,7 @@ export default function App() {
       }
       setUser(profile)
       initSessionGreeting(profile)
+      loadNearbyRestaurants(profile)
       const [c, o] = await Promise.all([api.getCart(), api.listOrders()])
       setCart(c)
       setOrders(o)
@@ -601,6 +650,73 @@ export default function App() {
       <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr_360px]">
         {/* Chat Column */}
         <main className="flex flex-col overflow-hidden">
+          {/* Personalized Nearby Safe Restaurants Browser */}
+          <div className="border-b border-stone-200 bg-white/90 px-4 py-2 lg:px-6">
+            <button
+              type="button"
+              onClick={() => setNearbyOpen((v) => !v)}
+              className="flex w-full items-center justify-between text-left"
+            >
+              <div className="flex items-center gap-2">
+                <Store className="h-4 w-4 text-brand-500" />
+                <span className="text-xs font-bold text-stone-900">Nearby Safe Restaurants for You</span>
+                <span className="hidden rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold capitalize text-emerald-700 ring-1 ring-emerald-200 sm:inline-flex">
+                  {user.diet}
+                  {user.allergens.length > 0 ? ` · No ${user.allergens.join(', ')}` : ''}
+                </span>
+                {nearbyRestaurants.length > 0 && (
+                  <span className="text-[11px] text-stone-400">({nearbyRestaurants.length})</span>
+                )}
+              </div>
+              {nearbyOpen ? (
+                <ChevronDown className="h-4 w-4 text-stone-400" />
+              ) : (
+                <ChevronRight className="h-4 w-4 text-stone-400" />
+              )}
+            </button>
+
+            {nearbyOpen && (
+              <div className="mt-2 flex gap-2.5 overflow-x-auto pb-1.5">
+                {nearbyLoading ? (
+                  <div className="py-2 text-xs text-stone-400">Loading safe restaurants in {user.city}...</div>
+                ) : nearbyRestaurants.length === 0 ? (
+                  <div className="py-2 text-xs text-stone-400">No matching restaurants found in {user.city}.</div>
+                ) : (
+                  nearbyRestaurants.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => openRestaurantMenu(r)}
+                      className="min-w-[215px] max-w-[235px] shrink-0 rounded-xl border border-stone-200 bg-stone-50/70 p-2.5 text-left transition hover:border-brand-400 hover:bg-orange-50/40"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-semibold text-stone-900">{r.name}</span>
+                        <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-emerald-700">
+                          <Star className="h-3 w-3 fill-emerald-600" /> {r.rating}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 truncate text-[11px] text-stone-500">
+                        {r.cuisine} · {r.eta_minutes ?? '--'} min
+                      </p>
+                      <div className="mt-1.5 flex items-center justify-between gap-1.5">
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                            r.is_open ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+                          }`}
+                        >
+                          {r.is_open ? 'Open' : 'Closed'}
+                        </span>
+                        <span className="truncate rounded-full bg-white px-1.5 py-0.5 text-[10px] font-medium text-stone-600 ring-1 ring-stone-200">
+                          {r.matching_dish_count !== undefined ? `${r.matching_dish_count} safe` : user.diet}
+                        </span>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 lg:px-6">
             {messages.map((m) => (
               <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -876,6 +992,179 @@ export default function App() {
               >
                 Place Order
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Restaurant Menu Drawer */}
+      {menuOpen && menuRestaurant && (
+        <div className="fixed inset-0 z-40 flex justify-end bg-black/30 backdrop-blur-sm">
+          <div className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
+            <div className="flex items-start justify-between border-b border-stone-200 px-5 py-3.5">
+              <div className="min-w-0 pr-3">
+                <div className="flex items-center gap-2">
+                  <h3 className="truncate text-base font-bold text-stone-900">{menuRestaurant.name}</h3>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      menuRestaurant.is_open ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+                    }`}
+                  >
+                    {menuRestaurant.is_open ? 'Open' : 'Closed'}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-stone-500">
+                  {menuRestaurant.cuisine} · {menuRestaurant.city} · ⭐ {menuRestaurant.rating} · ~{menuRestaurant.eta_minutes ?? '--'} min
+                </p>
+                {menuRestaurant.has_untrusted_text && (
+                  <span className="mt-1 inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                    <ShieldCheck className="h-3 w-3" /> Untrusted description sanitized
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Menu Filters */}
+            <div className="space-y-2.5 border-b border-stone-200 bg-stone-50/70 px-5 py-3">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-stone-400" />
+                <input
+                  value={menuSearch}
+                  onChange={(e) => setMenuSearch(e.target.value)}
+                  placeholder="Search dishes in this menu..."
+                  className="w-full rounded-xl border border-stone-200 bg-white py-1.5 pl-8 pr-3 text-xs outline-none focus:border-brand-500"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-stone-700">
+                  <input
+                    type="checkbox"
+                    checked={menuSafeOnly}
+                    onChange={(e) => setMenuSafeOnly(e.target.checked)}
+                    className="rounded accent-brand-500"
+                  />
+                  Safe for my profile
+                </label>
+
+                <div className="flex flex-wrap gap-1">
+                  {(['all', 'veg', 'nonveg'] as const).map((pill) => (
+                    <button
+                      key={pill}
+                      type="button"
+                      onClick={() => setMenuDietFilter(pill)}
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
+                        menuDietFilter === pill
+                          ? 'bg-brand-500 text-white'
+                          : 'border border-stone-200 bg-white text-stone-600 hover:border-brand-300'
+                      }`}
+                    >
+                      {pill === 'all' ? 'All' : pill === 'veg' ? 'Veg' : 'Non-Veg'}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setMenuHideAllergens((v) => !v)}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
+                      menuHideAllergens
+                        ? 'bg-emerald-600 text-white'
+                        : 'border border-stone-200 bg-white text-stone-600 hover:border-emerald-300'
+                    }`}
+                  >
+                    Hide My Allergens
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Menu Dishes List */}
+            <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+              {menuLoading ? (
+                <p className="py-12 text-center text-sm text-stone-400">Loading menu...</p>
+              ) : menuError ? (
+                <div className="rounded-xl bg-red-50 p-3 text-xs text-red-700">{menuError}</div>
+              ) : (() => {
+                const blocked = new Set((user.allergens || []).map((a) => a.toLowerCase()))
+                const q = menuSearch.trim().toLowerCase()
+                const visible = menuDishes.filter((d) => {
+                  if (menuSafeOnly && d.safe_for_user === false) return false
+                  if (menuDietFilter === 'veg' && d.veg_type !== 'veg') return false
+                  if (menuDietFilter === 'nonveg' && d.veg_type === 'veg') return false
+                  if (menuHideAllergens && (d.allergens || []).some((a) => blocked.has(a.toLowerCase()))) return false
+                  if (q && !d.name.toLowerCase().includes(q)) return false
+                  return true
+                })
+
+                if (visible.length === 0) {
+                  return (
+                    <p className="py-12 text-center text-xs text-stone-400">
+                      No dishes match your current filters. Try toggling &quot;Safe for my profile&quot; or clearing the search.
+                    </p>
+                  )
+                }
+
+                return visible.map((d) => {
+                  const dishAllergens = d.allergens || []
+                  const hasBlockedAllergen = dishAllergens.some((a) => blocked.has(a.toLowerCase()))
+                  return (
+                    <div
+                      key={d.id}
+                      className={`flex items-start justify-between gap-3 rounded-xl border p-3 ${
+                        hasBlockedAllergen ? 'border-red-200 bg-red-50/40' : 'border-stone-200 bg-white'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <DietBadge type={d.veg_type} />
+                          <span className="truncate text-xs font-semibold text-stone-900">{d.name}</span>
+                          {d.jain_friendly && (
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                              Jain
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-[11px] text-stone-500">
+                          ₹{d.price} · Spice {d.spice_level}/5 · ⭐ {d.rating} · {d.eta_minutes ?? menuRestaurant.eta_minutes ?? '--'} min
+                        </p>
+                        {dishAllergens.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {dishAllergens.map((a) => {
+                              const isBlocked = blocked.has(a.toLowerCase())
+                              return (
+                                <span
+                                  key={a}
+                                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                                    isBlocked
+                                      ? 'bg-red-100 text-red-700 ring-1 ring-red-300'
+                                      : 'bg-stone-100 text-stone-600'
+                                  }`}
+                                >
+                                  {isBlocked ? `⚠ ${a}` : a}
+                                </span>
+                              )
+                            })}
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!menuRestaurant.is_open}
+                        onClick={() => handleAddDish(d)}
+                        className="shrink-0 rounded-lg bg-orange-50 px-3 py-1.5 text-xs font-semibold text-brand-600 ring-1 ring-orange-200 transition hover:bg-brand-500 hover:text-white disabled:opacity-40"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  )
+                })
+              })()}
             </div>
           </div>
         </div>

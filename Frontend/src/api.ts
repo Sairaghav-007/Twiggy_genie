@@ -1,4 +1,4 @@
-import type { Cart, Order, OrderPreview, Restaurant, ToolTraceEntry, UserProfile } from './types'
+import type { Cart, Dish, Order, OrderPreview, Restaurant, ToolTraceEntry, UserProfile } from './types'
 
 const TOKEN_KEY = 'twiggy_genie_token'
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
@@ -93,6 +93,19 @@ export const api = {
     if (params?.only_open) q.set('only_open', 'true')
     const suffix = q.toString() ? `?${q.toString()}` : ''
     return apiFetch<Restaurant[]>(`/api/restaurants${suffix}`)
+  },
+
+  getMenu: (
+    restaurantId: string,
+    params?: { query?: string; safe_only?: boolean; max_price?: number; max_spice?: number },
+  ) => {
+    const q = new URLSearchParams()
+    if (params?.query) q.set('query', params.query)
+    if (params?.safe_only !== undefined) q.set('safe_only', String(params.safe_only))
+    if (params?.max_price !== undefined) q.set('max_price', String(params.max_price))
+    if (params?.max_spice !== undefined) q.set('max_spice', String(params.max_spice))
+    const suffix = q.toString() ? `?${q.toString()}` : ''
+    return apiFetch<{ restaurant: Restaurant; dishes: Dish[] }>(`/api/restaurants/${restaurantId}/menu${suffix}`)
   },
 
   getCart: () => apiFetch<Cart>('/api/cart'),
