@@ -182,6 +182,14 @@ export default function App() {
   const [menuDietFilter, setMenuDietFilter] = useState<'all' | 'veg' | 'nonveg'>('all')
   const [menuHideAllergens, setMenuHideAllergens] = useState(true)
   const [menuSearch, setMenuSearch] = useState('')
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [editCity, setEditCity] = useState('Bengaluru')
+  const [editDiet, setEditDiet] = useState('veg')
+  const [editBudget, setEditBudget] = useState(500)
+  const [editAllergens, setEditAllergens] = useState<string[]>([])
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [profileError, setProfileError] = useState('')
+  const [profileSuccess, setProfileSuccess] = useState('')
   const [toast, setToast] = useState<{ text: string; type: 'ok' | 'err' } | null>(null)
   const [agentMode, setAgentMode] = useState<string>('')
   const endRef = useRef<HTMLDivElement>(null)
@@ -195,6 +203,45 @@ export default function App() {
       setNearbyRestaurants([])
     } finally {
       setNearbyLoading(false)
+    }
+  }
+
+  const openEditProfile = () => {
+    if (!user) return
+    setEditCity(user.city)
+    setEditDiet(user.diet)
+    setEditBudget(user.budget)
+    setEditAllergens([...(user.allergens || [])])
+    setProfileError('')
+    setProfileSuccess('')
+    setProfileOpen(true)
+  }
+
+  const toggleEditAllergen = (a: string) => {
+    setEditAllergens((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]))
+  }
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setProfileError('')
+    setProfileSuccess('')
+    setProfileSaving(true)
+    try {
+      const updated = await api.updateProfile({
+        city: editCity,
+        diet: editDiet,
+        budget: Number(editBudget),
+        allergens: editAllergens,
+      })
+      setUser(updated)
+      setProfileSuccess('Profile updated!')
+      showToast(`Profile updated (${updated.city} · ${updated.diet})`)
+      loadNearbyRestaurants(updated)
+      setProfileOpen(false)
+    } catch (err: any) {
+      setProfileError(err.message || 'Failed to update profile')
+    } finally {
+      setProfileSaving(false)
     }
   }
 
@@ -632,10 +679,15 @@ export default function App() {
             <Package className="h-4 w-4 text-brand-500" />
             Orders ({orders.length})
           </button>
-          <div className="hidden items-center gap-1.5 rounded-xl bg-stone-100 px-3 py-1.5 text-xs text-stone-700 sm:flex">
+          <button
+            type="button"
+            onClick={openEditProfile}
+            title="Edit Profile"
+            className="flex items-center gap-1.5 rounded-xl bg-stone-100 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-orange-50 hover:text-brand-700 hover:ring-1 hover:ring-orange-200"
+          >
             <User className="h-3.5 w-3.5" />
             <span className="max-w-[120px] truncate">{user.full_name}</span>
-          </div>
+          </button>
           <button
             onClick={handleLogout}
             title="Sign out"
@@ -1166,6 +1218,112 @@ export default function App() {
                 })
               })()}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Profile Modal */}
+      {profileOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div className="flex items-center gap-2">
+                <User className="h-4 w-4 text-brand-500" />
+                <h3 className="text-base font-bold text-stone-900">Edit Profile</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileOpen(false)}
+                className="text-stone-400 hover:text-stone-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProfile} className="mt-4 space-y-3.5">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">City</label>
+                  <select
+                    value={editCity}
+                    onChange={(e) => setEditCity(e.target.value)}
+                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm outline-none focus:border-brand-500"
+                  >
+                    {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">Diet</label>
+                  <select
+                    value={editDiet}
+                    onChange={(e) => setEditDiet(e.target.value)}
+                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm capitalize outline-none focus:border-brand-500"
+                  >
+                    {DIETS.map((d) => <option key={d} value={d}>{d === 'nonveg' ? 'Non-Veg' : d}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Budget (₹)</label>
+                <input
+                  type="number"
+                  min={100}
+                  max={50000}
+                  required
+                  value={editBudget}
+                  onChange={(e) => setEditBudget(Number(e.target.value))}
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm outline-none focus:border-brand-500"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-stone-600">Blocked Allergens</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {ALLERGEN_OPTIONS.map((a) => {
+                    const active = editAllergens.includes(a)
+                    return (
+                      <button
+                        key={a}
+                        type="button"
+                        onClick={() => toggleEditAllergen(a)}
+                        className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                          active
+                            ? 'border-red-500 bg-red-50 text-red-700'
+                            : 'border-stone-200 bg-white text-stone-600 hover:border-stone-300'
+                        }`}
+                      >
+                        {a.replace('_', ' ')}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {profileError && (
+                <div className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{profileError}</div>
+              )}
+              {profileSuccess && (
+                <div className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700">{profileSuccess}</div>
+              )}
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen(false)}
+                  className="flex-1 rounded-xl border border-stone-200 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={profileSaving}
+                  className="flex-1 rounded-xl bg-brand-500 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:opacity-50"
+                >
+                  {profileSaving ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
